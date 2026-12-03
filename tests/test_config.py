@@ -14,6 +14,9 @@ hours = 24
 
 [display]
 timezone = "Europe/Helsinki"
+
+[storage]
+path = "cabinet.db"
 """
 
 
@@ -27,7 +30,10 @@ def write(tmp_path: Path, text: str) -> Path:
 def test_valid_config_is_loaded(tmp_path: Path) -> None:
     config = load_config(write(tmp_path, VALID))
     assert config == Config(
-        fmisid=101004, hours=24, timezone=ZoneInfo("Europe/Helsinki")
+        fmisid=101004,
+        hours=24,
+        timezone=ZoneInfo("Europe/Helsinki"),
+        db_path=Path("cabinet.db"),
     )
 
 
@@ -38,7 +44,7 @@ def test_missing_key_names_the_key(tmp_path: Path) -> None:
 
 
 def test_missing_section_names_the_key(tmp_path: Path) -> None:
-    path = write(tmp_path, VALID.split("[display]")[0])
+    path = write(tmp_path, VALID.replace('[display]\ntimezone = "Europe/Helsinki"\n', ""))
     with pytest.raises(ConfigError, match="display.timezone"):
         load_config(path)
 
@@ -70,4 +76,16 @@ def test_unknown_timezone_is_rejected(tmp_path: Path) -> None:
 def test_invalid_toml_is_reported(tmp_path: Path) -> None:
     path = write(tmp_path, "[fmi\nfmisid = ")
     with pytest.raises(ConfigError):
+        load_config(path)
+
+
+def test_missing_storage_path_is_rejected(tmp_path: Path) -> None:
+    path = write(tmp_path, VALID.replace('path = "cabinet.db"', ""))
+    with pytest.raises(ConfigError, match="storage.path"):
+        load_config(path)
+
+
+def test_empty_storage_path_is_rejected(tmp_path: Path) -> None:
+    path = write(tmp_path, VALID.replace('"cabinet.db"', '""'))
+    with pytest.raises(ConfigError, match="storage.path"):
         load_config(path)

@@ -18,6 +18,7 @@ class Config:
     fmisid: int
     hours: int
     timezone: ZoneInfo
+    db_path: Path
 
 
 def load_config(path: Path) -> Config:
@@ -26,10 +27,14 @@ def load_config(path: Path) -> Config:
     hours = _get(data, "fmi", "hours", int)
     if hours < 1:
         raise ConfigError(f"fmi.hours must be at least 1, got {hours}")
+    db_path = _get(data, "storage", "path", str)
+    if not db_path.strip():
+        raise ConfigError("storage.path must not be empty")
     return Config(
         fmisid=_get(data, "fmi", "fmisid", int),
         hours=hours,
         timezone=_timezone(_get(data, "display", "timezone", str)),
+        db_path=Path(db_path),
     )
 
 
