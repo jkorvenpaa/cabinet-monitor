@@ -4,3 +4,6 @@ hours = 24        # how many past hours one run fetches
 
 [display]
 timezone = "Europe/Helsinki"   # used only when printing; data stays in UTC
+
+[storage]
+path = "cabinet.db"   # SQLite file, relative to the folder you run from
