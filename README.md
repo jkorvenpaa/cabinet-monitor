@@ -7,20 +7,25 @@ looks wrong.
 
 ## Status
 
-Early development: the project structure and goals are set, and the
-code is not written yet. Nothing here is usable yet.
+Early development. Each run fetches the last hours of FMI readings,
+saves them to a SQLite file, and prints everything stored so far.
+Analysis, alerts and charts are not written yet.
 
-## Plan
+## Usage
 
-- **Data source** – until the sensor hardware is connected, hourly
-  readings come from the Finnish Meteorological Institute (FMI) open data
-  API. Each source implements the same small interface, so the
-  sensor can replace FMI without changes elsewhere.
-- **Storage** – readings saved in SQLite.
-- **Analysis and alerts** – flags readings outside the configured
-  thresholds. It does not depend on the data source or the database.
-- **Charts** – temperature and humidity over time.
-- **Configuration** – station, thresholds and intervals in a config file.
+```sh
+python3.13 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+python -m cabinet_monitor   # fetch, save and print readings
+pytest                      # run the tests
+```
+
+Settings are in `config.toml`:
+
+- `[fmi]` – station (`fmisid`) and how many past `hours` one run fetches
+- `[display]` – timezone used when printing (stored data is always UTC)
+- `[storage]` – path of the SQLite database file
+
+Running again is safe: readings that are already stored are skipped.
 
 ## Tech
 
