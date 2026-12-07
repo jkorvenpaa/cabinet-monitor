@@ -35,7 +35,8 @@ Meteorological Institute (FMI) open data API.
 
 - Python 3.13, standard library first. Use a virtual environment (`.venv`).
 - Type hints on all functions. Short, clear names. Small functions.
-- Write the test first for alert and analysis logic, using fake data.
+- Write the code first, then its tests. Do not use test-first (TDD).
+- Write tests for alert and analysis logic, using fake data.
   Use pytest. Run the tests after every change and show me the result.
 - Tests must not call the real FMI API.
 - Document every public function with a one-line docstring.
