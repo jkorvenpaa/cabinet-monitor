@@ -48,5 +48,5 @@ Readings are stored in SQLite through Python's built-in `sqlite3` module.
 ## Development
 
 A learning project for Python, SQLite and agentic coding with
-[Claude Code](https://claude.com/claude-code). Some features I wrote
+Claude Code. Some features I wrote
 myself; others Claude wrote and I reviewed.
