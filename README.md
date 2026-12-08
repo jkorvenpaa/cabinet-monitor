@@ -44,3 +44,9 @@ Running again is safe: readings that are already stored are skipped.
 
 Python 3.13 with the standard library where possible, and pytest for tests.
 Readings are stored in SQLite through Python's built-in `sqlite3` module.
+
+## Development
+
+A learning project for Python, SQLite and agentic coding with
+[Claude Code](https://claude.com/claude-code). Some features I wrote
+myself; others Claude wrote and I reviewed.
