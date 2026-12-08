@@ -33,7 +33,7 @@ def save(db: sqlite3.Connection, batch: list[Reading]) -> None:
         for item in batch:
             db.execute(
                 "INSERT OR IGNORE INTO readings (timestamp, location, temperature, humidity) VALUES (?, ?, ?, ?)",
-                (_to_db_time(item.timestamp), item.location, item.temperature_c, item.humidity_pct),
+                (_to_db_time(item.timestamp), item.location, item.temperature_c, item.humidity_rh),
             )
 
 
@@ -65,7 +65,7 @@ def _to_readings(rows: Iterable[tuple[str, str, float | None, float | None]]) ->
             timestamp=datetime.fromisoformat(timestamp),
             location=location,
             temperature_c=temperature,
-            humidity_pct=humidity,
+            humidity_rh=humidity,
         ))
     return result
 

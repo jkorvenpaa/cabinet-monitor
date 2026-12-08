@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from cabinet_monitor.alerts import Limits
 from cabinet_monitor.config import Config, ConfigError, load_config
 
 VALID = """
@@ -17,6 +18,16 @@ timezone = "Europe/Helsinki"
 
 [storage]
 path = "cabinet.db"
+
+[alerts.temperature]
+optimal = [20.0, 30.0]
+ok = [10.0, 40.0]
+offset = 0.5
+
+[alerts.humidity]
+optimal = [75.0, 85.0]
+ok = [70.0, 90.0]
+offset = 2.0
 """
 
 
@@ -34,6 +45,8 @@ def test_valid_config_is_loaded(tmp_path: Path) -> None:
         hours=24,
         timezone=ZoneInfo("Europe/Helsinki"),
         db_path=Path("cabinet.db"),
+        temperature=Limits(optimal=(20.5, 29.5), ok=(10.5, 39.5)),
+        humidity=Limits(optimal=(77.0, 83.0), ok=(72.0, 88.0)),
     )
 
 
@@ -89,3 +102,38 @@ def test_empty_storage_path_is_rejected(tmp_path: Path) -> None:
     path = write(tmp_path, VALID.replace('"cabinet.db"', '""'))
     with pytest.raises(ConfigError, match="storage.path"):
         load_config(path)
+
+
+def test_missing_alert_setting_is_rejected(tmp_path: Path) -> None:
+    path = write(tmp_path, VALID.replace("optimal = [75.0, 85.0]", ""))
+    with pytest.raises(ConfigError, match="alerts.humidity.optimal"):
+        load_config(path)
+
+
+def test_zone_must_have_two_numbers(tmp_path: Path) -> None:
+    path = write(tmp_path, VALID.replace("ok = [10.0, 40.0]", "ok = [10.0]"))
+    with pytest.raises(ConfigError, match="alerts.temperature.ok"):
+        load_config(path)
+
+
+def test_offset_must_be_a_number(tmp_path: Path) -> None:
+    path = write(tmp_path, VALID.replace("offset = 0.5", 'offset = "x"'))
+    with pytest.raises(ConfigError, match="alerts.temperature.offset"):
+        load_config(path)
+
+
+def test_offset_must_not_be_negative(tmp_path: Path) -> None:
+    path = write(tmp_path, VALID.replace("offset = 0.5", "offset = -0.5"))
+    with pytest.raises(ConfigError, match="alerts.temperature.offset"):
+        load_config(path)
+
+
+def test_offset_too_big_for_zone_is_rejected(tmp_path: Path) -> None:
+    path = write(tmp_path, VALID.replace("offset = 0.5", "offset = 6.0"))
+    with pytest.raises(ConfigError, match="alerts.temperature"):
+        load_config(path)
+
+
+def test_whole_numbers_are_accepted_in_zones(tmp_path: Path) -> None:
+    path = write(tmp_path, VALID.replace("[20.0, 30.0]", "[20, 30]"))
+    assert load_config(path).temperature.optimal == (20.5, 29.5)
