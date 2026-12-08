@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from enum import Enum
 
+from cabinet_monitor.reading import Reading
+
 type Zone = tuple[float, float]  # (low, high), both ends inclusive
 
 
@@ -14,6 +16,7 @@ class Status(Enum):
     OK_LOW = "ok low"
     BAD_HIGH = "bad high"
     BAD_LOW = "bad low"
+    NO_DATA = "sensor not reporting"
 
 
 @dataclass(frozen=True)
@@ -40,8 +43,10 @@ def adjust_limits(limits: Limits, offset: float) -> Limits:
     )
 
 
-def check_value(value: float, limits: Limits) -> Status:
+def check_value(value: float | None, limits: Limits) -> Status:
     """Return the status of `value` compared to the optimal and okay zones."""
+    if value is None:
+        return Status.NO_DATA
     optimal, ok = limits.optimal, limits.ok
     if optimal[0] <= value <= optimal[1]:
         return Status.OPTIMAL
@@ -52,3 +57,10 @@ def check_value(value: float, limits: Limits) -> Status:
     elif value < ok[0]:
         return Status.BAD_LOW
     return Status.BAD_HIGH
+
+
+def check_reading(reading: Reading, temperature: Limits,
+                  humidity: Limits) -> tuple[Status, Status]:
+    """Return the (temperature, humidity) status of one reading."""
+    return (check_value(reading.temperature_c, temperature),
+            check_value(reading.humidity_rh, humidity))

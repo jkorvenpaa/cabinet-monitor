@@ -35,7 +35,7 @@ def test_timestamps_are_aware_utc() -> None:
 
 def test_temperature_and_humidity_paired_by_time() -> None:
     readings = parse_fmi_xml(load("fmi_kumpula.xml"))
-    pairs = [(r.temperature_c, r.humidity_pct) for r in readings]
+    pairs = [(r.temperature_c, r.humidity_rh) for r in readings]
     assert pairs == [(1.2, 80.0), (1.3, 80.0), (1.3, 80.0), (1.3, 79.0)]
 
 
@@ -43,8 +43,8 @@ def test_nan_becomes_none() -> None:
     readings = parse_fmi_xml(load("fmi_kumpula_nan.xml"))
     by_hour = {r.timestamp.hour: r for r in readings}
     assert by_hour[9].temperature_c is None
-    assert by_hour[9].humidity_pct == 80.0
-    assert by_hour[11].humidity_pct is None
+    assert by_hour[9].humidity_rh == 80.0
+    assert by_hour[11].humidity_rh is None
     assert by_hour[11].temperature_c == 1.3
 
 

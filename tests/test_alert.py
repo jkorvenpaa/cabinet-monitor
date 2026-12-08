@@ -1,10 +1,19 @@
 """Tests for sorting values into zones and validating Limits, using fake limits."""
 
+from datetime import datetime, timezone
+
 import pytest
 
-from cabinet_monitor.alerts import Limits, Status, adjust_limits, check_value
+from cabinet_monitor.alerts import Limits, Status, adjust_limits, check_reading, check_value
+from cabinet_monitor.reading import Reading
 
 TESTLIMITS = Limits(optimal=(23.0, 26.0), ok=(21.0, 28.0))
+HUMIDITY_TESTLIMITS = Limits(optimal=(75.0, 85.0), ok=(70.0, 90.0))
+
+
+def reading(temp: float | None, hum: float | None) -> Reading:
+    """Return a fake reading with the given temperature and humidity."""
+    return Reading(datetime(2026, 12, 1, 12, tzinfo=timezone.utc), "Test", temp, hum)
 
 
 def test_value_in_optimal_zone() -> None:
@@ -63,3 +72,22 @@ def test_offset_shrinks_both_zones() -> None:
 def test_offset_too_big_is_rejected() -> None:
     with pytest.raises(ValueError):
         adjust_limits(TESTLIMITS, 2.0)
+
+
+def test_missing_value_is_no_data() -> None:
+    assert check_value(None, TESTLIMITS) == Status.NO_DATA
+
+
+def test_reading_checks_each_value_against_its_own_limits() -> None:
+    result = check_reading(reading(24.0, 95.0), TESTLIMITS, HUMIDITY_TESTLIMITS)
+    assert result == (Status.OPTIMAL, Status.BAD_HIGH)
+
+
+def test_reading_with_missing_humidity() -> None:
+    result = check_reading(reading(24.0, None), TESTLIMITS, HUMIDITY_TESTLIMITS)
+    assert result == (Status.OPTIMAL, Status.NO_DATA)
+
+
+def test_reading_with_missing_temperature() -> None:
+    result = check_reading(reading(None, 80.0), TESTLIMITS, HUMIDITY_TESTLIMITS)
+    assert result == (Status.NO_DATA, Status.OPTIMAL)

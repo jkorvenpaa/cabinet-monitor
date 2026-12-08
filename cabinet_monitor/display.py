@@ -21,5 +21,5 @@ def _format_row(reading: Reading, tz: ZoneInfo) -> str:
     local = reading.timestamp.astimezone(tz)
     time = f"{local:%Y-%m-%d %H:%M} {local:%Z}"
     temp = MISSING if reading.temperature_c is None else f"{reading.temperature_c:.1f} °C"
-    hum = MISSING if reading.humidity_pct is None else f"{reading.humidity_pct:.0f} %"
+    hum = MISSING if reading.humidity_rh is None else f"{reading.humidity_rh:.0f} %"
     return f"{time:<21}{temp:>9}{hum:>7}"

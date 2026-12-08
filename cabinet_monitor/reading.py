@@ -11,4 +11,4 @@ class Reading:
     timestamp: datetime  # always timezone-aware UTC; convert only for display
     location: str
     temperature_c: float | None
-    humidity_pct: float | None
+    humidity_rh: float | None
