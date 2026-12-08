@@ -1,6 +1,9 @@
 """Compare readings to the plant limits and report their status."""
 
+from dataclasses import dataclass
 from enum import Enum
+
+type Zone = tuple[float, float]  # (low, high), both ends inclusive
 
 
 class Status(Enum):
@@ -12,19 +15,39 @@ class Status(Enum):
     BAD_HIGH = "bad high"
     BAD_LOW = "bad low"
 
-def adjust_limits(limits: tuple[float, float], offset: float) -> tuple[float, float]:
-    """Shrink the limits by the sensor tolerance on both ends."""
-    return (limits[0] + offset, limits[1] - offset)
+
+@dataclass(frozen=True)
+class Limits:
+    """The optimal and okay zones for one measurement."""
+
+    optimal: Zone
+    ok: Zone
+
+    def __post_init__(self) -> None:
+        """Reject empty zones and an optimal zone that sticks out of the ok zone."""
+        for name, (low, high) in (("optimal", self.optimal), ("ok", self.ok)):
+            if low > high:
+                raise ValueError(f"{name} low {low} is above high {high}")
+        if not (self.ok[0] <= self.optimal[0] and self.optimal[1] <= self.ok[1]):
+            raise ValueError(f"optimal {self.optimal} must lie inside ok {self.ok}")
 
 
-def check_value(value: float, optimal: tuple[float, float],
-                ok: tuple[float, float]) -> Status:
-    """Return the status of `value` compared to the optimal and okay limits."""
+def adjust_limits(limits: Limits, offset: float) -> Limits:
+    """Shrink both zones by the sensor tolerance on both ends."""
+    return Limits(
+        optimal=(limits.optimal[0] + offset, limits.optimal[1] - offset),
+        ok=(limits.ok[0] + offset, limits.ok[1] - offset),
+    )
+
+
+def check_value(value: float, limits: Limits) -> Status:
+    """Return the status of `value` compared to the optimal and okay zones."""
+    optimal, ok = limits.optimal, limits.ok
     if optimal[0] <= value <= optimal[1]:
         return Status.OPTIMAL
-    elif optimal[0] >= value >= ok[0]:
+    elif ok[0] <= value < optimal[0]:
         return Status.OK_LOW
-    elif optimal[1] <= value <= ok[1]:
+    elif optimal[1] < value <= ok[1]:
         return Status.OK_HIGH
     elif value < ok[0]:
         return Status.BAD_LOW
