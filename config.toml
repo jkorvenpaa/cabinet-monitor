@@ -2,6 +2,9 @@
 fmisid = 101004   # Helsinki Kumpula
 hours = 24        # how many past hours one run fetches
 
+[analysis]
+hours = 24        # how many past hours the summary shows
+
 [display]
 timezone = "Europe/Helsinki"   # used only when printing; data stays in UTC
 

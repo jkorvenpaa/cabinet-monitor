@@ -13,6 +13,9 @@ VALID = """
 fmisid = 101004
 hours = 24
 
+[analysis]
+hours = 12
+
 [display]
 timezone = "Europe/Helsinki"
 
@@ -42,7 +45,8 @@ def test_valid_config_is_loaded(tmp_path: Path) -> None:
     config = load_config(write(tmp_path, VALID))
     assert config == Config(
         fmisid=101004,
-        hours=24,
+        fetch_hours=24,
+        summary_hours=12,
         timezone=ZoneInfo("Europe/Helsinki"),
         db_path=Path("cabinet.db"),
         temperature=Limits(optimal=(20.5, 29.5), ok=(10.5, 39.5)),
@@ -77,6 +81,18 @@ def test_boolean_is_not_accepted_as_number(tmp_path: Path) -> None:
 def test_hours_must_be_positive(tmp_path: Path) -> None:
     path = write(tmp_path, VALID.replace("hours = 24", "hours = 0"))
     with pytest.raises(ConfigError, match="fmi.hours"):
+        load_config(path)
+
+
+def test_missing_summary_hours_is_rejected(tmp_path: Path) -> None:
+    path = write(tmp_path, VALID.replace("hours = 12", ""))
+    with pytest.raises(ConfigError, match="analysis.hours"):
+        load_config(path)
+
+
+def test_summary_hours_must_be_positive(tmp_path: Path) -> None:
+    path = write(tmp_path, VALID.replace("hours = 12", "hours = 0"))
+    with pytest.raises(ConfigError, match="analysis.hours"):
         load_config(path)
 
 

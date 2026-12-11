@@ -19,7 +19,7 @@ def main() -> int:
     """Load config, fetch and save new readings, print the database; return exit code."""
     try:
         config = load_config(CONFIG_PATH)
-        source = FmiSource(config.fmisid, config.hours)
+        source = FmiSource(config.fmisid, config.fetch_hours)
         # closing() calls db.close() when the block ends, even after an error.
         with closing(open_db(config.db_path)) as db:
             collect(source, db)

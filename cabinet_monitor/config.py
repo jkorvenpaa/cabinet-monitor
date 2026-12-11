@@ -18,25 +18,31 @@ class Config:
     """All settings the program needs."""
 
     fmisid: int
-    hours: int
+    fetch_hours: int  # how many past hours one FMI fetch covers
+    summary_hours: int  # how many hours the summary shows
     timezone: ZoneInfo
     db_path: Path
     temperature: Limits  # already shrunk by the sensor offset
     humidity: Limits  # already shrunk by the sensor offset
 
+    def __post_init__(self) -> None:
+        """Reject hour settings below 1."""
+        for setting, value in (("fmi.hours", self.fetch_hours),
+                               ("analysis.hours", self.summary_hours)):
+            if value < 1:
+                raise ConfigError(f"{setting} must be at least 1, got {value}")
+
 
 def load_config(path: Path) -> Config:
     """Read and validate the config file at `path`."""
     data = _read_toml(path)
-    hours = _get(data, "fmi", "hours", int)
-    if hours < 1:
-        raise ConfigError(f"fmi.hours must be at least 1, got {hours}")
     db_path = _get(data, "storage", "path", str)
     if not db_path.strip():
         raise ConfigError("storage.path must not be empty")
     return Config(
         fmisid=_get(data, "fmi", "fmisid", int),
-        hours=hours,
+        fetch_hours=_get(data, "fmi", "hours", int),
+        summary_hours=_get(data, "analysis", "hours", int),
         timezone=_timezone(_get(data, "display", "timezone", str)),
         db_path=Path(db_path),
         temperature=_read_plant_limits(data, "temperature"),
